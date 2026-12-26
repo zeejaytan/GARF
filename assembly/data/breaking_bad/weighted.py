@@ -220,6 +220,7 @@ class BreakingBadWeighted(BreakingBadBase):
             "redundant_pieces": data["redundant_pieces"],
             "pieces": data["pieces"],
             "mesh_scale": data["mesh_scale"],
+            "pot_turn": data["pot_turn"],
             **({"meshes": data["meshes"]} if "meshes" in data else {}),
         }
 

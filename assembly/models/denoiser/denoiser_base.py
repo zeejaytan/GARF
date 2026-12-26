@@ -788,6 +788,21 @@ class DenoiserBase(L.LightningModule):
         for b in range(B):
             ppp = points_per_part[b][part_valids[b]].cpu().numpy().astype(np.int64)
             gen = np.stack([p[b].cpu().numpy() for p in preds]).astype(np.float32)
+            if "pot_turn" in data_dict:
+                pot_turn_value = data_dict["pot_turn"][b]
+                if hasattr(pot_turn_value, "detach"):
+                    pot_turn = pot_turn_value.detach().cpu().numpy().astype(np.float64)
+                else:
+                    pot_turn = np.asarray(pot_turn_value, dtype=np.float64)
+            else:
+                pot_turn = np.eye(3, dtype=np.float64)
+            mesh_scale_value = data_dict["mesh_scale"][b]
+            if hasattr(mesh_scale_value, "detach"):
+                mesh_scale = float(mesh_scale_value.detach().item())
+            else:
+                mesh_scale = float(mesh_scale_value)
+            cloud_to_units = np.eye(4, dtype=np.float64)
+            cloud_to_units[:3, :3] = mesh_scale * pot_turn.T
             np.savez_compressed(
                 save_dir / f"{data_dict['index'][b].item()}.npz",
                 name=str(data_dict["name"][b]),
@@ -802,6 +817,7 @@ class DenoiserBase(L.LightningModule):
                 garf_n_parts=np.int64(
                     part_valids_wo_redundancy[b].sum().item()
                 ),
+                cloud_to_units=cloud_to_units,
             )
 
     def on_test_epoch_end(self):

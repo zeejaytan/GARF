@@ -1,11 +1,13 @@
 from typing import Literal, List, Optional
 
 import random
+import hashlib
 
 import trimesh
 import logging
 import h5py
 import numpy as np
+from scipy.spatial.transform import Rotation
 from torch.utils.data import Dataset, default_collate
 
 COLORS = [
@@ -51,6 +53,7 @@ class BreakingBadBase(Dataset):
         frac_erode_min: float = 0.3,
         frac_erode_max: float = 1.0,
         rot_seed: Optional[int] = None,
+        pot_turn_seed: Optional[int] = None,
     ):
         super().__init__()
         self.split = split
@@ -94,6 +97,9 @@ class BreakingBadBase(Dataset):
         # rotation is re-drawn from (rot_seed, index) while the sampled points stay
         # as the eval seed drew them. None = original behaviour.
         self.rot_seed = rot_seed
+        # Whole-pot turn seed: when set, every mesh is turned about the origin by the
+        # rotation drawn from (pot_turn_seed, object name) after the mesh scale is read.
+        self.pot_turn_seed = pot_turn_seed
         self.data_list = self.get_data_list()
 
         print("Using mesh sample strategy:", self.mesh_sample_strategy)
@@ -170,6 +176,17 @@ class BreakingBadBase(Dataset):
             extents = meshes[i].extents
             meshes_max_scale = max(meshes_max_scale, max(extents))
         meshes = [mesh.apply_scale(1.0 / meshes_max_scale) for mesh in meshes]
+
+        pot_turn = np.eye(3)
+        if self.pot_turn_seed is not None:
+            digest = hashlib.sha256(
+                f"{int(self.pot_turn_seed)}|{name}".encode()
+            ).digest()
+            rs = np.random.RandomState(int.from_bytes(digest[:4], "little"))
+            pot_turn = Rotation.random(random_state=rs).as_matrix()
+            turn = np.eye(4)
+            turn[:3, :3] = pot_turn
+            meshes = [mesh.apply_transform(turn) for mesh in meshes]
 
         shared_faces = [
             (
@@ -272,6 +289,7 @@ class BreakingBadBase(Dataset):
             "redundant_pieces": ",".join(redundant_pieces),
             "pieces": ",".join(pieces_names),
             "mesh_scale": meshes_max_scale,
+            "pot_turn": pot_turn,
             "meshes": meshes,
         }
 

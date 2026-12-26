@@ -31,6 +31,7 @@ class BreakingBadDataModule(L.LightningDataModule):
         frac_erode_max: float = 1.0,
         additional_data_root: Optional[Dict[str, str]] = None,
         rot_seed: Optional[int] = None,
+        pot_turn_seed: Optional[int] = None,
     ):
         super().__init__()
         self.data_root = data_root
@@ -74,6 +75,8 @@ class BreakingBadDataModule(L.LightningDataModule):
 
         # Turn-only reseed, test split only (see BreakingBadBase.rot_seed).
         self.rot_seed = rot_seed
+        # Whole-pot turn seed, test/predict split only (see BreakingBadBase.pot_turn_seed).
+        self.pot_turn_seed = pot_turn_seed
 
         # If breaking_bad_other_data_root is provided
         self.additional_data_root = additional_data_root
@@ -169,6 +172,7 @@ class BreakingBadDataModule(L.LightningDataModule):
                         rim_band_frac=self.rim_band_frac,
                         rim_relief_pct=self.rim_relief_pct,
                         rot_seed=self.rot_seed,
+                        pot_turn_seed=self.pot_turn_seed,
                     )
                     for category in self.categories
                 ]
