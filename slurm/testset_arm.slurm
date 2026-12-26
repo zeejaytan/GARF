@@ -54,7 +54,7 @@ if [ -z "${SLURM_ARRAY_TASK_ID:-}" ]; then
     id=$($P/agent/pr-workspace/scripts/spartan-sbatch --parsable --export=ALL \
         --kill-on-invalid-dep=yes --job-name=garf-testset \
         --partition="$PART" --gres=gpu:1 --ntasks=1 --cpus-per-task=8 \
-        --mem=64G --time="$TL" --array="0-$(( ${#SETS[@]} - 1 ))" \
+        --mem=160G --time="$TL" --array="0-$(( ${#SETS[@]} - 1 ))" \
         --output="$RUN_DIR/logs/testset-%A_%a.out" "$RUN_DIR/submit.sbatch")
     id=${id%%;*}
     printf '%s\t%s\n' "sets" "$id" >> "$RUN_DIR/logs/chain.tsv"
