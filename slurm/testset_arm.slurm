@@ -11,7 +11,8 @@
 # U21 ticket 15: GARF runner on the worn-pottery test sets. The top-level job
 # submits one GPU array task per set; each task runs eval.py once per seed.
 # Params in $RUN_DIR/run.json: inputs (absolute), sets (slash-joined; default all
-# .hdf5 sets under inputs), seeds (1-10 or 1), draws (default 20), turn=1, short=1.
+# .hdf5 sets under inputs), seeds (1-10 or 1), draws (default 20), turn=1, short=1,
+# after (slash-joined job ids: the GPU tasks wait until these have ended).
 set -euo pipefail
 P=/data/gpfs/projects/punim2657
 export PYTHONDONTWRITEBYTECODE=1
@@ -24,6 +25,7 @@ SEEDS_RAW=$(param seeds)
 DRAWS=$(param draws)
 TURN=$(param turn)
 SHORT=$(param short)
+AFTER=$(param after)
 [ -n "$DRAWS" ] || DRAWS=20
 [ -n "$SEEDS_RAW" ] || SEEDS_RAW=1
 [ -n "$INPUTS" ] || { echo "inputs must be an absolute path" >&2; exit 2; }
@@ -51,8 +53,10 @@ if [ -z "${SLURM_ARRAY_TASK_ID:-}" ]; then
         *) PART=gpu-a100; TL=12:00:00 ;;
     esac
     mkdir -p "$RUN_DIR/logs"
+    after_args=()
+    [ -z "$AFTER" ] || after_args=("--dependency=afterany:${AFTER//\//:}")
     id=$($P/agent/pr-workspace/scripts/spartan-sbatch --parsable --export=ALL \
-        --kill-on-invalid-dep=yes --job-name=garf-testset \
+        --kill-on-invalid-dep=yes ${after_args[@]+"${after_args[@]}"} --job-name=garf-testset \
         --partition="$PART" --gres=gpu:1 --ntasks=1 --cpus-per-task=8 \
         --mem=160G --time="$TL" --array="0-$(( ${#SETS[@]} - 1 ))" \
         --output="$RUN_DIR/logs/testset-%A_%a.out" "$RUN_DIR/submit.sbatch")
