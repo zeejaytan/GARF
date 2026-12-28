@@ -54,6 +54,7 @@ class BreakingBadBase(Dataset):
         frac_erode_max: float = 1.0,
         rot_seed: Optional[int] = None,
         pot_turn_seed: Optional[int] = None,
+        carry_meshes: bool = True,
     ):
         super().__init__()
         self.split = split
@@ -100,6 +101,9 @@ class BreakingBadBase(Dataset):
         # Whole-pot turn seed: when set, every mesh is turned about the origin by the
         # rotation drawn from (pot_turn_seed, object name) after the mesh scale is read.
         self.pot_turn_seed = pot_turn_seed
+        # False leaves the meshes out of each sample. Only save_assembly reads them, and
+        # heavy meshes waiting in the loader queue run a job out of memory.
+        self.carry_meshes = carry_meshes
         self.data_list = self.get_data_list()
 
         print("Using mesh sample strategy:", self.mesh_sample_strategy)
@@ -294,7 +298,7 @@ class BreakingBadBase(Dataset):
         }
 
         # For training, pickle the meshes will take too much spaces and time and is not needed.
-        if self.split == "train":
+        if self.split == "train" or not self.carry_meshes:
             del data["meshes"]
 
         return data

@@ -32,6 +32,7 @@ class BreakingBadDataModule(L.LightningDataModule):
         additional_data_root: Optional[Dict[str, str]] = None,
         rot_seed: Optional[int] = None,
         pot_turn_seed: Optional[int] = None,
+        carry_meshes: bool = True,
     ):
         super().__init__()
         self.data_root = data_root
@@ -77,6 +78,7 @@ class BreakingBadDataModule(L.LightningDataModule):
         self.rot_seed = rot_seed
         # Whole-pot turn seed, test/predict split only (see BreakingBadBase.pot_turn_seed).
         self.pot_turn_seed = pot_turn_seed
+        self.carry_meshes = carry_meshes
 
         # If breaking_bad_other_data_root is provided
         self.additional_data_root = additional_data_root
@@ -173,6 +175,7 @@ class BreakingBadDataModule(L.LightningDataModule):
                         rim_relief_pct=self.rim_relief_pct,
                         rot_seed=self.rot_seed,
                         pot_turn_seed=self.pot_turn_seed,
+                        carry_meshes=self.carry_meshes,
                     )
                     for category in self.categories
                 ]

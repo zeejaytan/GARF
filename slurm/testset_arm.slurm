@@ -49,8 +49,8 @@ mapfile -t SEEDS < <(expand_seeds "$SEEDS_RAW")
 
 if [ -z "${SLURM_ARRAY_TASK_ID:-}" ]; then
     case "$SHORT" in
-        1) PART=gpu-a100-short; TL=03:00:00 ;;
-        *) PART=gpu-a100; TL=12:00:00 ;;
+        1) PART=gpu-a100-short; TL=03:00:00; MEM=64G ;;  # more is moved to gpu-a100
+        *) PART=gpu-a100; TL=12:00:00; MEM=160G ;;
     esac
     mkdir -p "$RUN_DIR/logs"
     after_args=()
@@ -58,7 +58,7 @@ if [ -z "${SLURM_ARRAY_TASK_ID:-}" ]; then
     id=$($P/agent/pr-workspace/scripts/spartan-sbatch --parsable --export=ALL \
         --kill-on-invalid-dep=yes ${after_args[@]+"${after_args[@]}"} --job-name=garf-testset \
         --partition="$PART" --gres=gpu:1 --ntasks=1 --cpus-per-task=8 \
-        --mem=160G --time="$TL" --array="0-$(( ${#SETS[@]} - 1 ))" \
+        --mem="$MEM" --time="$TL" --array="0-$(( ${#SETS[@]} - 1 ))" \
         --output="$RUN_DIR/logs/testset-%A_%a.out" "$RUN_DIR/submit.sbatch")
     id=${id%%;*}
     printf '%s\t%s\n' "sets" "$id" >> "$RUN_DIR/logs/chain.tsv"
@@ -100,6 +100,7 @@ for seed in "${SEEDS[@]}"; do
         model.feature_extractor_ckpt=null \
         ckpt_path="$BASE" \
         ++data.random_anchor=false \
+        ++data.carry_meshes=false \
         ++model.inference_config.one_step_init=true \
         ++model.inference_config.n_generations="$DRAWS" \
         ++model.inference_config.save_clouds=true \
