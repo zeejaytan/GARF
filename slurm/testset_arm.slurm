@@ -12,7 +12,8 @@
 # submits one GPU array task per set; each task runs eval.py once per seed.
 # Params in $RUN_DIR/run.json: inputs (absolute), sets (slash-joined; default all
 # .hdf5 sets under inputs), seeds (1-10 or 1), draws (default 20), turn=1, short=1,
-# after (slash-joined job ids: the GPU tasks wait until these have ended).
+# after (slash-joined job ids: the GPU tasks wait until these have ended),
+# adapter (folder under GARF/output whose last.ckpt goes on top of released GARF; default none).
 set -euo pipefail
 P=/data/gpfs/projects/punim2657
 export PYTHONDONTWRITEBYTECODE=1
@@ -26,6 +27,8 @@ DRAWS=$(param draws)
 TURN=$(param turn)
 SHORT=$(param short)
 AFTER=$(param after)
+ADAPTER=$(param adapter)
+[ -z "$ADAPTER" ] || [ -s "$P/GARF/output/$ADAPTER/last.ckpt" ] || { echo "no adapter GARF/output/$ADAPTER/last.ckpt" >&2; exit 2; }
 [ -n "$DRAWS" ] || DRAWS=20
 [ -n "$SEEDS_RAW" ] || SEEDS_RAW=1
 [ -n "$INPUTS" ] || { echo "inputs must be an absolute path" >&2; exit 2; }
@@ -72,6 +75,9 @@ cd "$SRC"
 
 GARF_WORK=$P/GARF
 BASE=$GARF_WORK/output/GARF.ckpt
+lora_args=()
+[ -z "$ADAPTER" ] || lora_args=("+lora_ckpt_path=$GARF_WORK/output/$ADAPTER/last.ckpt")
+echo "adapter: ${ADAPTER:-none}"
 source $P/CRAG/.venv/bin/activate
 export CUDA_HOME=/apps/easybuild-2022/easybuild/software/Core/CUDA/12.5.1
 export PATH=$CUDA_HOME/bin:$PATH
@@ -98,7 +104,7 @@ for seed in "${SEEDS[@]}"; do
         data.min_parts=2 data.max_parts=20 data.batch_size=1 data.num_workers=4 \
         data.multi_ref=False \
         model.feature_extractor_ckpt=null \
-        ckpt_path="$BASE" \
+        ckpt_path="$BASE" ${lora_args[@]+"${lora_args[@]}"} \
         ++data.random_anchor=false \
         ++data.carry_meshes=false \
         ++model.inference_config.one_step_init=true \
